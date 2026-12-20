@@ -1,0 +1,9 @@
+apiVersion: v2
+name: agent-authority
+description: >
+  An authority gate in front of any agent loop: one endpoint that answers
+  "may this agent take this action?", refuses anything above what the agent
+  has earned, and journals every decision.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

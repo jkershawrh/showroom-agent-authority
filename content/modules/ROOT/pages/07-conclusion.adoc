@@ -1,0 +1,61 @@
+= Conclusion
+
+You deployed and exercised an authority gate in front of an agent loop.
+What you proved:
+
+. *Probation is real.* A T0 agent's ceiling is zero: cost-5 and cost-100
+  asks both returned `403` with the ceiling and the reason.
+. *Earning is arithmetic.* Three verified outcomes promoted an agent to
+  T1; the ceiling unlocked exactly cost-25 and refused 26.
+. *Revocation is instant.* One unverified outcome demoted the agent to T0
+  and reset its record — the safety asymmetry: granting waits, pulling
+  never does.
+. *High tiers wait for a human.* Under `HITL_HIGH_TIER`, a met T3
+  threshold pended until `POST /api/v1/ratify`; the cost-100 action was
+  `403` before and `200` after.
+. *Every decision is journaled.* Each authorize, promote, demote, and
+   ratification carries the authority snapshot that produced it.
+
+== What this does not claim
+
+* The gate does not verify outcomes for you. `verified: true|false` comes
+  from your outcome checker; the gate's integrity ends at the arithmetic.
+* Tiered authority has not been shown to improve agent outcomes — the
+  source kit's own roadmap is AMBER on exactly this claim, and this lab
+  does not promote it beyond a hypothesis to measure.
+* This is not a production control plane: state is process-local, there
+  is no multi-replica consistency, and the API carries no authentication.
+* The gate does not expose its journal over HTTP (a noted parity gap with
+  its siblings) — the journal file and the log lines are the record.
+
+== Where the evidence lives
+
+* https://github.com/jkershawrh/agent-authority-quickstart[The quickstart] —
+  source, tests, validation matrix, claim registry, and benchmark rubric.
+* The full live-lifecycle validation (2026-12-19) — including the ratify
+  bug it caught and the same-day fix — is in its `docs/evidence/`
+  directory.
+* Provenance: the tier model is from
+  https://github.com/jkershawrh/agent-promotion[agent-promotion]; the
+  lifecycle discipline follows
+  https://github.com/jkershawrh/earned-authority-kit[earned-authority-kit].
+
+== Next steps
+
+* Define your own action catalog — actions and their consequence costs are
+  yours; the gate holds no opinions about what they mean.
+* Write your outcome checker: the hard part the gate deliberately leaves
+  you, and the only place verification actually happens.
+* Run the red/green check any time:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+python3 runtime-automation/validate_lab.py
+----
+
+* Then tear the lab down:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete project {project_name}
+----

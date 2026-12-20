@@ -1,0 +1,72 @@
+= Module 1: Deploy the authority gate
+
+In this module you deploy the gate with its whole policy — five tiers,
+ceilings, thresholds, and the HITL mode — in one ConfigMap. The gate
+container and the Helm chart come from the quickstart; the policy is the
+only thing you configure.
+
+== Step 1: Create the project
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc new-project {project_name}
+----
+
+The gate image (`agent-authority:1.0.0`, built from the
+{quickstart_repo}[quickstart source]) is provided in your project's
+internal registry by lab provisioning.
+
+== Step 2: Inspect the policy you are about to deploy
+
+The entire authority policy is inline in `showroom-values.yaml` — open it in
+the terminal and read it:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+cat showroom-values.yaml
+----
+
+Five tiers (`T0` probation with a ceiling of 0, up to `T4` principal at
+1000), promotion thresholds, and `mode: HITL_HIGH_TIER` — promotions to T3
+and above wait for a human. Nothing else exists to configure.
+
+== Step 3: Deploy with Helm
+
+[source,bash,role="execute",subs="attributes+"]
+----
+helm upgrade --install agent-authority ./chart \
+  --set image.repository=image-registry.openshift-image-registry.svc:5000/{project_name}/agent-authority \
+  -f showroom-values.yaml
+----
+
+Wait for the rollout:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc rollout status deploy/agent-authority
+----
+
+[NOTE]
+====
+The chart wires the gate's entire env contract:
+`AUTHORITY_CONFIG` points at the policy ConfigMap mounted at
+`/etc/agent-authority/authority.yaml`, and `AUTHORITY_LISTEN` binds the
+service port. No URLs, no keys, no credentials — the gate talks to nobody.
+====
+
+== Step 4: Verify the gate is alive
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s http://agent-authority.{project_name}.svc:8080/healthz | jq .
+----
+
+`status: ok` names the mode and the tier order — the process loaded its
+policy and is ready to answer one question for every action your agents
+propose: *may this agent do this?* You prove it refuses in the next module.
+
+== Key takeaway
+
+*The gate is policy-as-config.* One ConfigMap carries the entire tier
+policy; the image is policy-neutral. Changing a ceiling or a threshold —
+or turning HITL off — touches neither clients nor code.

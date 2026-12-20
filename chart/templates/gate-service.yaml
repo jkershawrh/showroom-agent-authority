@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-authority
+  labels:
+    app: agent-authority
+spec:
+  selector:
+    app: agent-authority
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http

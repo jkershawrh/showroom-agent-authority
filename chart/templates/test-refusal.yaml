@@ -1,0 +1,28 @@
+{{- if .Values.testRefusal.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: "{{ .Release.Name }}-probation-refusal-test"
+  annotations:
+    "helm.sh/hook": test
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: probe
+          image: curlimages/curl:8.11.0
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              GATE=http://agent-authority:{{ .Values.service.port }}/api/v1/actions
+              echo '{"agent_id":"helm-test-agent","action_id":"restart-pod","cost":5}' > /tmp/body.json
+              CODE=$(curl -s -o /tmp/resp.json -w '%{http_code}' -X POST "$GATE" \
+                -H 'Content-Type: application/json' -d @/tmp/body.json)
+              cat /tmp/resp.json; echo
+              [ "$CODE" = "403" ] || { echo "expected 403 for a T0 agent, got $CODE"; exit 1; }
+              grep -q '"ceiling": *0' /tmp/resp.json || { echo "ceiling 0 missing"; exit 1; }
+              echo "T0 refusal OK: probation holds"
+{{- end }}

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-authority-config
+data:
+  authority.yaml: |
+{{ .Values.gate.config | indent 4 }}

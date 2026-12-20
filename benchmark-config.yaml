@@ -1,0 +1,27 @@
+# Benchmark config for agent-authority showroom
+# Run with: MAAS_API_KEY=sk-xxx /private/var/folders/qh/kgyp2lln3nb8t1rt2yc1rr4w0000gn/T/opencode/q2s/scripts/benchmark-quickstart.sh /private/var/folders/qh/kgyp2lln3nb8t1rt2yc1rr4w0000gn/T/opencode/showroom-agent-authority
+
+quickstart: agent-authority
+use_case: "[TODO: describe the quickstart's primary use case]"
+max_tokens: 256
+
+system_prompt: >
+  [TODO: system prompt matching the quickstart's persona]
+
+models:
+  - id: granite-2b-cpu
+    endpoint: https://granite-2b-cpu-external-llm-hosting.apps.ocp-rac-maas.rs-dfw3.infra.demo.redhat.com/v1
+  - id: phi3-mini-cpu
+    endpoint: https://phi3-mini-cpu-external-llm-hosting.apps.ocp-rac-maas.rs-dfw3.infra.demo.redhat.com/v1
+  - id: qwen3-14b
+    endpoint: https://qwen3-14b-direct-llm-hosting.apps.ocp-rac-maas.rs-dfw3.infra.demo.redhat.com/v1
+
+test_prompts:
+  - label: basic-quality
+    prompt: "[TODO: a representative prompt for this quickstart]"
+    expected_keywords: [TODO, add, keywords]
+
+  - label: accuracy-check
+    prompt: "[TODO: a factual question with a known correct answer]"
+    expected_answer: "[TODO: the correct answer]"
+    expected_keywords: [TODO]

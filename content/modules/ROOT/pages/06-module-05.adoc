@@ -1,0 +1,77 @@
+= Module 5: The journal, the limits, and your agent loop
+
+In this module you read the journaled bar this lab has been building,
+confront what the registry says is *unverified*, and wire the gate to a
+real agent loop.
+
+== Step 1: Replay the lifecycle you just created
+
+Every authorize, promotion, demotion, and ratification was appended to the
+journal with its authority snapshot. Read the current state of both agents:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/authority/a1 | jq .
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/authority/a2 | jq .
+----
+
+Then the pod log, where each decision is one line:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc logs deploy/agent-authority --tail=20
+----
+
+Tampering with live state does not rewrite journaled refusals — that is
+tested in the quickstart. The journal is the durable artifact an audit
+replays: exactly why any action happened, and under which tier, ceiling,
+and reason.
+
+== Step 2: Read what this pattern does not claim
+
+Open the quickstart's
+https://github.com/jkershawrh/agent-authority-quickstart/blob/main/tests/claim_registry.yaml[claim registry].
+The verified set — refusal arithmetic, threshold promotion, immediate
+revocation, the HITL gate — was re-proven live on 2026-12-19 against a
+real deployment. But the registry deliberately keeps one claim
+*unverified*:
+
+* *Tiered authority improves agent outcomes.* Nobody has measured this.
+  The five-tier model is a pattern inherited from the agent-promotion and
+  earned-authority-kit projects, and the source kit records its own
+  roadmap as AMBER for exactly this reason. The gate's arithmetic is
+  proven; the business value of tiering is a hypothesis you must measure
+  in your own setting before quoting.
+
+Also noted in the evidence: the gate does not expose its journal over
+HTTP — consistent with its contract, but an audit-parity gap against its
+sibling components, worth adding when the component is next touched.
+
+== Step 3: Wire it to your agent loop
+
+The gate sits in front of any loop with two calls — ask before you act,
+report after:
+
+[source,python,role="execute"]
+----
+resp = requests.post(f"{GATE}/api/v1/actions",
+    json={"agent_id": "my-agent", "action_id": "restart-pod", "cost": 5})
+if resp.status_code == 403:
+    escalate_to_human(resp.json()["reason"])   # ceiling 0 on day one
+    return
+do_the_action()
+verified = my_outcome_checker.verify()          # the part you own
+requests.post(f"{GATE}/api/v1/outcomes",
+    json={"agent_id": "my-agent", "action_id": "restart-pod", "verified": verified})
+----
+
+Everything on the gate's side of that seam is proven; everything in
+`my_outcome_checker` is the hard part the gate deliberately leaves you.
+
+== Key takeaway
+
+*The value is the journaled bar, not the tiers.* Whether five tiers is the
+right number is unverified — what is verified is that every authority
+decision is refused-by-default, earned by verified outcomes, revocable
+instantly, and written down with its evidence. That is the contract you
+can actually take to an audit.

@@ -1,0 +1,85 @@
+= Module 3: Earn and lose a tier
+
+In this module you walk the full earn/revoke cycle: three verified outcomes
+promote `a1` to T1 and unlock its ceiling; one unverified outcome takes it
+all back — instantly.
+
+== Step 1: Earn T1 with three verified outcomes
+
+The T1 threshold is three verified outcomes. Report the first two:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/outcomes \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a1","action_id":"restart-pod-1","verified":true}'; echo
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/outcomes \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a1","action_id":"clear-backlog-1","verified":true}'; echo
+----
+
+Each answer reports `promoted: false` — two is not three. The third one
+trips the threshold:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/outcomes \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a1","action_id":"restart-pod-2","verified":true}' | jq .
+----
+
+`promoted: true, tier: T1` — and the ceiling is now 25.
+
+== Step 2: The ceiling unlocks exactly what was earned
+
+Ask for the cost-25 action that was refused as expensive in Module 2, then
+push one past the line:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a1","action_id":"restart-pod","cost":25}'
+curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a1","action_id":"restart-pod","cost":26}'
+----
+
+`200` for 25; `403` for 26. The earned ceiling *is* the policy — there is
+no other rule being consulted.
+
+== Step 3: Lose it all with one unverified outcome
+
+Now report one unverified outcome — the outcome checker could not confirm
+the agent's work:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/outcomes \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a1","action_id":"restart-pod-3","verified":false}' | jq .
+----
+
+`demoted: true, tier: T0`. The verified-outcome record is reset to zero,
+and the cost-25 action that just returned `200` is a `403` again:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a1","action_id":"restart-pod","cost":25}'
+----
+
+== Step 4: See the asymmetry
+
+Look at what just happened end to end: promotion *waited* for three
+verified outcomes, but revocation fired on the *first* unverified one, in
+every mode, with no human in the loop. Granting authority can wait;
+pulling it never does.
+
+== Key takeaway
+
+*The safety asymmetry is the design.* Earning is cumulative and slow;
+losing is immediate and total. An agent that wants to keep its authority
+must keep proving its outcomes — the one behavior you cannot configure
+away, because it is the same arithmetic that refuses in Module 2.

@@ -1,0 +1,62 @@
+= Module 2: Prove probation — a T0 agent may do nothing
+
+In this module you ask the gate for an action on behalf of a brand-new
+agent and watch it refuse. The refusal is not an error condition — it is
+the entire point of a T0 PROBATION tier with a ceiling of zero.
+
+== Step 1: Ask for something cheap
+
+Every agent starts at T0. Ask the gate whether agent `a1` may restart a
+pod — a cost-5 action:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a1","action_id":"restart-pod","cost":5}'
+----
+
+The gate answers `403`:
+
+....
+{"allowed": false, "tier": "T0", "ceiling": 0,
+ "reason": "cost exceeds earned ceiling", "journal_ts": "..."}
+....
+
+Read the refusal closely. It is not a bare *no* — it names the tier, the
+ceiling the agent has earned (zero), the reason, and the journal timestamp
+of the decision. The agent has earned nothing, so it may do nothing.
+
+== Step 2: Ask for something expensive
+
+Try the same agent against a production deployment — cost 100:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a1","action_id":"deploy-to-production","cost":100}'
+----
+
+Same `403`, same ceiling of 0. A probation agent is refused *regardless of
+the ask* — there is no action cheap enough to slip under a zero ceiling.
+
+== Step 3: Confirm the refusal was journaled
+
+Every decision — including refusals — is an append-only journal entry
+carrying the authority snapshot that produced it. Check the agent's state:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/authority/a1 | jq .
+----
+
+`tier: T0`, `ceiling: 0`, `verified_outcomes: 0`. The refusals are already
+on record: an audit can replay exactly why nothing happened.
+
+== Key takeaway
+
+*Probation is structural, not configured per action.* The gate holds no
+list of forbidden actions — it holds one number per tier, the ceiling. A
+new agent's ceiling is zero, so *every* action routes to a human until the
+agent earns otherwise.

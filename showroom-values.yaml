@@ -1,0 +1,27 @@
+# Showroom deploy values: the default authority policy (HITL_HIGH_TIER,
+# five tiers), matching the quickstart's src/authority.yaml. The whole
+# policy is this file — nothing else is configured at deploy time.
+
+gate:
+  journal: ""
+
+  config: |
+    mode: HITL_HIGH_TIER   # or FULL_AUTO
+    hitl_from_tier: T3     # promotions to this tier and above need human ratification
+
+    tiers:
+      - name: T0
+        ceiling: 0         # probation: advisory only, every action routes to a human
+        threshold: 0
+      - name: T1
+        ceiling: 25        # verified: restart a pod, clear a log backlog
+        threshold: 3       # verified outcomes needed to earn T1
+      - name: T2
+        ceiling: 50        # trusted: scale a service, rotate a certificate
+        threshold: 10
+      - name: T3
+        ceiling: 100       # autonomous: failover a region, deploy to production
+        threshold: 25
+      - name: T4
+        ceiling: 1000      # principal: critical ops, always human-ratified
+        threshold: 50

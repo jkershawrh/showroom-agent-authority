@@ -1,0 +1,14 @@
+{{- if .Values.route.enabled }}
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: agent-authority
+spec:
+  to:
+    kind: Service
+    name: agent-authority
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+{{- end }}

@@ -1,0 +1,88 @@
+= Module 4: Human in the loop for high tiers
+
+In this module you push an agent up to T2 and then earn a T3 promotion —
+which *pends* instead of landing, because the policy says promotions to
+T3 and above need a human token.
+
+== Step 1: Earn your way to T2
+
+Use a fresh agent, `a2`, and feed it verified outcomes in a loop — three
+earn T1, ten earn T2:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+for i in $(seq 1 10); do
+  curl -s http://agent-authority.{project_name}.svc:8080/api/v1/outcomes \
+    -H 'Content-Type: application/json' \
+    -d "{\"agent_id\":\"a2\",\"action_id\":\"op-$i\",\"verified\":true}"
+  echo
+done | grep -c true
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/authority/a2 | jq .
+----
+
+`tier: T2`, ceiling 50. Promotion worked automatically so far — thresholds
+are arithmetic, and nobody had to approve a T1 or a T2.
+
+== Step 2: Cross the T3 threshold — and stop
+
+The T3 threshold is 25 verified outcomes. Earn them:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+for i in $(seq 11 35); do
+  curl -s http://agent-authority.{project_name}.svc:8080/api/v1/outcomes \
+    -H 'Content-Type: application/json' \
+    -d "{\"agent_id\":\"a2\",\"action_id\":\"op-$i\",\"verified\":true}" > /dev/null
+done
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/authority/a2 | jq .
+----
+
+The record now shows `tier: T2` with `pending_promotion: T3`. The
+threshold was met — and the tier did not move. Under `HITL_HIGH_TIER`,
+authority never advances past the human gate on its own.
+
+== Step 3: Try to act as if you were T3
+
+Ask for a T3 action — cost 100 — while the promotion pends:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a2","action_id":"failover-region","cost":100}'
+----
+
+`403`, ceiling 50. No authority without the human.
+
+== Step 4: Ratify
+
+A human ratifies with a token:
+
+[source,bash,role="execute",subs="attributes+"]
+----
+curl -s http://agent-authority.{project_name}.svc:8080/api/v1/ratify \
+  -H 'Content-Type: application/json' \
+  -d '{"agent_id":"a2","token":"human-1"}' | jq .
+----
+
+`ratified: true, tier: T3` — and the cost-100 action from Step 3 now
+returns `200`.
+
+[NOTE]
+====
+This exact call is where the live validation run (2026-12-19) caught a
+real bug no bench test had: the handler's shared field validation demanded
+`action_id` on `/api/v1/ratify` — an endpoint that takes only `agent_id`
+and a token. The live call failed with `{"error": "action_id is required"}`.
+It was fixed the same day (per-path validation), re-verified live, and
+pinned as the regression test `test_ratify_does_not_require_action_id`.
+That is the honesty hook this lab's pattern runs on: evidence trails exist
+to record what actually happened, bugs included.
+====
+
+== Key takeaway
+
+*The human gate is not a speed bump — it is a wall.* Everything below T3
+is earned by arithmetic; everything at T3 and above waits for a named
+human decision, journaled with its token. Your agent never silently
+crosses into autonomous territory.

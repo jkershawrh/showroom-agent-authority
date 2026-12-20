@@ -1,0 +1,75 @@
+= Let Agents Earn Authority
+
+Welcome to the agent authority hands-on lab.
+
+Autonomous agents get authority the way people earn trust — by verified
+outcomes, not by assignment. This lab deploys an **authority gate** in front
+of any agent loop: one endpoint that answers "may this agent take this
+action?", and refuses anything above what the agent has earned.
+
+== What you will learn
+
+In this lab you will:
+
+* Deploy the authority gate on Red Hat OpenShift with its whole policy in one
+  ConfigMap
+* Prove probation: a brand-new agent may do *nothing* — every action is
+  refused with the ceiling and the reason
+* Earn a tier with verified outcomes and watch the ceiling unlock; lose it
+  instantly with one unverified outcome
+* Hit the human-in-the-loop gate: a T3 promotion *pends* until a human
+  ratifies it
+* Read the decision journal and the claim registry — what is proven, and
+  what this pattern deliberately does not claim
+
+== Prerequisites
+
+* A provisioned Red Hat OpenShift cluster (via demo.redhat.com)
+* A web browser
+* Terminal access (provided in the right panel)
+
+== Time estimate
+
+This lab takes approximately 45–60 minutes to complete.
+
+== How it works
+
+```
+agent ──POST /api/v1/actions {action_id, cost}──▶ authority gate ──▶ 200 allowed / 403 refused
+                                                     │
+                   POST /api/v1/outcomes {verified}──▶ EARN: verified outcomes raise the tier
+                                                     │        REVOKE: unverified demotes immediately
+                                                     └─ every decision journaled with its authority snapshot
+```
+
+Three behaviors, one policy file, pure arithmetic:
+
+| Behavior | Rule |
+|---|---|
+| **REFUSE** | an action whose consequence `cost` exceeds the agent's tier ceiling is blocked |
+| **EARN** | verified outcomes accumulate; reaching a tier's threshold promotes (to T3+ after a human ratifies) |
+| **REVOKE** | an unverified outcome demotes immediately, in every mode. Granting authority can wait; pulling it never does |
+
+The tiers, ceilings, thresholds, and mode are one YAML file — the whole
+policy. Actions and their costs are *yours* to define: the gate holds no
+opinions about what your actions mean.
+
+== What this does not claim
+
+* *The gate does not verify outcomes for you.* `verified: true|false` is
+  supplied by your outcome checker; the gate's integrity ends at the
+  arithmetic. How outcomes are verified is the hard part you own.
+* *Tiered authority has not been shown to improve agent outcomes.* The
+  five-tier model's business value remains an unmeasured, deliberately
+  unverified claim — the source kit records its own roadmap as AMBER for
+  exactly this reason.
+* *This is not a production control plane*: state is process-local by
+  design, there is no multi-replica consistency, and the API carries no
+  authentication.
+
+This lab is the showroom form of the
+https://github.com/jkershawrh/agent-authority-quickstart[agent-authority quickstart],
+whose claims are backed by a recorded evidence trail: a full
+live-lifecycle validation (2026-12-19) that exercised every claim in this
+lab over HTTP against a real deployment — and caught a real API bug while
+doing it.
