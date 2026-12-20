@@ -37,10 +37,10 @@ push one past the line:
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+curl -s -w '\nHTTP %\{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
   -H 'Content-Type: application/json' \
   -d '{"agent_id":"a1","action_id":"restart-pod","cost":25}'
-curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+curl -s -w '\nHTTP %\{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
   -H 'Content-Type: application/json' \
   -d '{"agent_id":"a1","action_id":"restart-pod","cost":26}'
 ----
@@ -65,7 +65,7 @@ and the cost-25 action that just returned `200` is a `403` again:
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+curl -s -w '\nHTTP %\{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
   -H 'Content-Type: application/json' \
   -d '{"agent_id":"a1","action_id":"restart-pod","cost":25}'
 ----

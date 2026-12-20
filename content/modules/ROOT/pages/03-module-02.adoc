@@ -11,7 +11,7 @@ pod — a cost-5 action:
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+curl -s -w '\nHTTP %\{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
   -H 'Content-Type: application/json' \
   -d '{"agent_id":"a1","action_id":"restart-pod","cost":5}'
 ----
@@ -33,7 +33,7 @@ Try the same agent against a production deployment — cost 100:
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-curl -s -w '\nHTTP %{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
+curl -s -w '\nHTTP %\{http_code}\n' http://agent-authority.{project_name}.svc:8080/api/v1/actions \
   -H 'Content-Type: application/json' \
   -d '{"agent_id":"a1","action_id":"deploy-to-production","cost":100}'
 ----
